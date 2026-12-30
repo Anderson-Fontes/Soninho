@@ -26,10 +26,13 @@ jobs:
         with:
           channel: stable
 
-      
       - name: Criar estrutura Android
         run: flutter create --platforms=android .
 
+      - name: Ajustar compatibilidade Java e Kotlin
+        run: |
+          sed -i "s/jvmTarget = '1.8'/jvmTarget = '11'/g" android/app/build.gradle
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_11/g' android/app/build.gradle
 
       - name: Instalar dependencias
         run: flutter pub get

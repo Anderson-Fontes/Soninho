@@ -308,18 +308,33 @@ class _HomeState extends State<Home> {
     final allOccurrences = repeats(e) ? await askAll('Excluir qual ocorrência?') : true;
     if (allOccurrences == null || !mounted) return;
 
-    if (allOccurrences) {
-      await cancelReminders(e.id);
-      await remove(e.id);
-    } else {
-      final occurrence = startOn(e.data, day);
-      if (occurrence == null) return;
-      e.data['x'] = [...(e.data['x'] ?? []), dayOf(occurrence).toIso8601String()];
-      await save('event', e.id, e.data);
-      await remind(e.id, e.data);
+    try {
+      if (allOccurrences) {
+        await cancelReminders(e.id);
+        await remove(e.id);
+      } else {
+        final occurrence = startOn(e.data, day);
+        if (occurrence == null) return;
+        e.data['x'] = [...(e.data['x'] ?? []), dayOf(occurrence).toIso8601String()];
+        await save('event', e.id, e.data);
+        await remind(e.id, e.data);
+      }
+      await reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(allOccurrences
+              ? 'Cartão excluído com sucesso.'
+              : 'Esta ocorrência foi excluída.')),
+        );
+        react('happy', 'Prontinho! 💙');
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível excluir: $error')),
+        );
+      }
     }
-    await reload();
-    if (mounted) react('happy', 'Cartão apagado.');
   }
 
   Widget eventCard(Item e, {double height = 58}) {
@@ -327,37 +342,102 @@ class _HomeState extends State<Home> {
     final duration = DateTime.parse(e.data['e']).difference(DateTime.parse(e.data['s']));
     final to = from.add(duration);
     final accent = colorOf(e);
+
+    // O botão de apagar fica fora da área clicável de edição.
+    // Assim, o gesto do cartão não captura o toque da lixeira.
     final card = Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(color: surfaceTone, borderRadius: BorderRadius.circular(15),
+      decoration: BoxDecoration(
+        color: surfaceTone,
+        borderRadius: BorderRadius.circular(15),
         border: Border(left: BorderSide(color: accent, width: 5)),
-        boxShadow: [BoxShadow(color: navy.withAlpha(isDark ? 45 : 12), blurRadius: 8, offset: const Offset(0, 2))]),
-      child: Row(children: [
-        Container(width: 34, height: 34, decoration: BoxDecoration(color: accent.withAlpha(38), borderRadius: BorderRadius.circular(10)),
-          child: Icon(Icons.drag_indicator_rounded, color: accent, size: 20)),
-        const SizedBox(width: 9),
-        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${e.data['t']}${repeats(e) ? '  ↻' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: foregroundTone, fontWeight: FontWeight.w800, fontSize: 13)),
-          if (height >= 52) Text('${fmt(from, 'HH:mm')}–${fmt(to, 'HH:mm')}  •  ${e.data['d']}',
-            maxLines: height >= 72 ? 2 : 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedTone, fontSize: 11)),
-        ])),
-        IconButton(
-          tooltip: 'Apagar cartão',
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
-          onPressed: () => deleteEventCard(e),
-        ),
-      ]),
+        boxShadow: [
+          BoxShadow(
+            color: navy.withAlpha(isDark ? 45 : 12),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accent.withAlpha(38),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.drag_indicator_rounded, color: accent, size: 20),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => editEvent(e),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${e.data['t']}${repeats(e) ? '  ↻' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foregroundTone,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                    if (height >= 52)
+                      Text(
+                        '${fmt(from, 'HH:mm')}–${fmt(to, 'HH:mm')}  •  ${e.data['d']}',
+                        maxLines: height >= 72 ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: mutedTone, fontSize: 11),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: IconButton(
+              tooltip: 'Apagar cartão',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: Colors.redAccent,
+                size: 22,
+              ),
+              onPressed: () => deleteEventCard(e),
+            ),
+          ),
+        ],
+      ),
     );
-    return LongPressDraggable<Item>(data: e, hapticFeedbackOnStart: true,
+
+    return LongPressDraggable<Item>(
+      data: e,
+      hapticFeedbackOnStart: true,
       dragAnchorStrategy: pointerDragAnchorStrategy,
       childWhenDragging: const SizedBox.shrink(),
-      feedback: Material(color: Colors.transparent, child: SizedBox(width: 290, child: Opacity(opacity: .92, child: card))),
-      child: GestureDetector(onTap: () => editEvent(e), child: card));
+      feedback: Material(
+        color: Colors.transparent,
+        child: SizedBox(
+          width: 290,
+          child: Opacity(opacity: .92, child: card),
+        ),
+      ),
+      child: card,
+    );
   }
 
   Future<void> moveToHour(Item e, DateTime targetDay, int hour) async {

@@ -10,7 +10,13 @@ const cream = Color(0xFFF4E5C8);
 const charcoal = Color(0xFF414044);
 const mist = Color(0xFF7B88A7);
 const canvas = Color(0xFFF5F5F7);
-const palette = [0xFF202D5B, 0xFFF4E5C8, 0xFF414044, 0xFF7B88A7];
+const palette = [
+  0xFF202D5B, 0xFFF4E5C8, 0xFF414044, 0xFF7B88A7,
+  0xFFB8C7E0, 0xFF9BBFA8, 0xFFD9A6A6, 0xFFE5B96F,
+  0xFFB7A1D8, 0xFF7FB9C5, 0xFFDB8FBA, 0xFF8DAD6F,
+  0xFFDF8065, 0xFF6F91C7, 0xFFB8A99A, 0xFF78909C,
+];
+final ValueNotifier<ThemeMode> soninhoThemeMode = ValueNotifier(ThemeMode.light);
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 String fmt(DateTime d, String p) => DateFormat(p, 'pt_BR').format(d);
 
@@ -18,12 +24,30 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
   await initData();
-  runApp(MaterialApp(
+  runApp(ValueListenableBuilder<ThemeMode>(
+    valueListenable: soninhoThemeMode,
+    builder: (context, mode, _) => MaterialApp(
     title: 'Soninho',
     debugShowCheckedModeBanner: false,
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    themeMode: mode,
+    darkTheme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: const Color(0xFF101522),
+      colorScheme: ColorScheme.fromSeed(seedColor: navy, brightness: Brightness.dark, surface: const Color(0xFF1B2233)),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF101522), foregroundColor: cream, elevation: 0),
+      cardTheme: CardThemeData(color: const Color(0xFF1B2233), elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        margin: const EdgeInsets.symmetric(vertical: 6)),
+      navigationBarTheme: NavigationBarThemeData(backgroundColor: const Color(0xFF1B2233), indicatorColor: navy.withAlpha(190),
+        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontWeight: FontWeight.w600))),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: cream, foregroundColor: navy),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF101522),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+    ),
     theme: ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: canvas,
@@ -45,7 +69,7 @@ Future<void> main() async {
       ),
     ),
     home: const Home(),
-  ));
+  )));
 }
 
 class Home extends StatefulWidget {
@@ -59,6 +83,12 @@ class _HomeState extends State<Home> {
   List<Item> events = [], notes = [], cats = [];
   String? mood, speech;
   var taps = 0;
+
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get surfaceTone => isDark ? const Color(0xFF252D40) : Colors.white;
+  Color get foregroundTone => isDark ? const Color(0xFFECEFF7) : navy;
+  Color get mutedTone => isDark ? const Color(0xFFAAB4CC) : mist;
+  Color get canvasTone => isDark ? const Color(0xFF101522) : canvas;
 
   @override
   void initState() {
@@ -114,6 +144,9 @@ class _HomeState extends State<Home> {
           const SizedBox(height: 5),
           Text(speech ?? text, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
         ])),
+        IconButton(tooltip: isDark ? 'Ativar modo claro' : 'Ativar modo escuro',
+          icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: cream),
+          onPressed: () => soninhoThemeMode.value = isDark ? ThemeMode.light : ThemeMode.dark),
         IconButton(tooltip: 'Dar um lanche', icon: const Icon(Icons.restaurant, color: cream),
           onPressed: () => react('eat', 'Nhac! Que delícia, obrigado!')),
       ]),
@@ -155,9 +188,10 @@ class _HomeState extends State<Home> {
     } else {
       final copy = {...e.data, 's': at(to).toIso8601String(), 'e': at(to).add(len).toIso8601String(), 'f': '', 'w': [], 'x': []};
       e.data['x'] = [...(e.data['x'] ?? []), dayOf(occ).toIso8601String()];
+      await save('event', e.id, e.data);
       await remind(await save('event', null, copy), copy);
     }
-    await save('event', e.id, e.data);
+    if (all) await save('event', e.id, e.data);
     await remind(e.id, e.data);
     day = to;
     await reload();
@@ -186,7 +220,7 @@ class _HomeState extends State<Home> {
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('${d.day}', style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                color: selected && over.isEmpty ? Colors.white : d.month == day.month ? charcoal : mist.withAlpha(130))),
+                color: selected && over.isEmpty ? Colors.white : d.month == day.month ? foregroundTone : mutedTone.withAlpha(130))),
               const SizedBox(height: 3),
               Wrap(spacing: 2, alignment: WrapAlignment.center, children: [
                 for (final e in items.take(4)) Container(width: 4, height: 4,
@@ -198,7 +232,7 @@ class _HomeState extends State<Home> {
       ));
     }
     Widget arrow(int k, IconData i) => IconButton(
-      style: IconButton.styleFrom(backgroundColor: canvas, foregroundColor: navy),
+      style: IconButton.styleFrom(backgroundColor: canvasTone, foregroundColor: foregroundTone),
       icon: Icon(i), onPressed: () => setState(() => day = DateTime(day.year, day.month + k, 1)));
     return Card(
       child: Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 14), child: Column(children: [
@@ -221,27 +255,77 @@ class _HomeState extends State<Home> {
     );
   }
 
-  Widget eventCard(Item e) {
-    final from = startOn(e.data, day)!;
-    final to = from.add(DateTime.parse(e.data['e']).difference(DateTime.parse(e.data['s'])));
-    final accent = colorOf(e);
-    final card = Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: accent, width: 5)),
-        boxShadow: [BoxShadow(color: navy.withAlpha(10), blurRadius: 10, offset: const Offset(0, 3))]),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-        leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withAlpha(35), borderRadius: BorderRadius.circular(12)),
-          child: Icon(Icons.drag_indicator_rounded, color: accent)),
-        title: Text('${e.data['t']}${repeats(e) ? '  ↻' : ''}', style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
-        subtitle: Text('${fmt(from, 'HH:mm')} – ${fmt(to, 'HH:mm')}  •  ${e.data['d']}',
-          maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: charcoal, fontSize: 12)),
-        onTap: () => editEvent(e),
+  Future<void> deleteEventCard(Item e) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Apagar cartão?'),
+        content: Text('Deseja excluir “${e.data['t']}”?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Apagar'),
+          ),
+        ],
       ),
     );
+    if (confirm != true || !mounted) return;
+
+    final allOccurrences = repeats(e) ? await askAll('Excluir qual ocorrência?') : true;
+    if (allOccurrences == null || !mounted) return;
+
+    if (allOccurrences) {
+      await cancelReminders(e.id);
+      await remove(e.id);
+    } else {
+      final occurrence = startOn(e.data, day);
+      if (occurrence == null) return;
+      e.data['x'] = [...(e.data['x'] ?? []), dayOf(occurrence).toIso8601String()];
+      await save('event', e.id, e.data);
+      await remind(e.id, e.data);
+    }
+    await reload();
+    if (mounted) react('happy', 'Cartão apagado.');
+  }
+
+  Widget eventCard(Item e, {double height = 58}) {
+    final from = startOn(e.data, day)!;
+    final duration = DateTime.parse(e.data['e']).difference(DateTime.parse(e.data['s']));
+    final to = from.add(duration);
+    final accent = colorOf(e);
+    final card = Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(color: surfaceTone, borderRadius: BorderRadius.circular(15),
+        border: Border(left: BorderSide(color: accent, width: 5)),
+        boxShadow: [BoxShadow(color: navy.withAlpha(isDark ? 45 : 12), blurRadius: 8, offset: const Offset(0, 2))]),
+      child: Row(children: [
+        Container(width: 34, height: 34, decoration: BoxDecoration(color: accent.withAlpha(38), borderRadius: BorderRadius.circular(10)),
+          child: Icon(Icons.drag_indicator_rounded, color: accent, size: 20)),
+        const SizedBox(width: 9),
+        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${e.data['t']}${repeats(e) ? '  ↻' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: foregroundTone, fontWeight: FontWeight.w800, fontSize: 13)),
+          if (height >= 52) Text('${fmt(from, 'HH:mm')}–${fmt(to, 'HH:mm')}  •  ${e.data['d']}',
+            maxLines: height >= 72 ? 2 : 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedTone, fontSize: 11)),
+        ])),
+        IconButton(
+          tooltip: 'Apagar cartão',
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+          onPressed: () => deleteEventCard(e),
+        ),
+      ]),
+    );
     return LongPressDraggable<Item>(data: e, hapticFeedbackOnStart: true,
-      childWhenDragging: Opacity(opacity: .25, child: card),
-      feedback: Material(color: Colors.transparent, child: SizedBox(width: 300, child: card)), child: card);
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      childWhenDragging: const SizedBox.shrink(),
+      feedback: Material(color: Colors.transparent, child: SizedBox(width: 290, child: Opacity(opacity: .92, child: card))),
+      child: GestureDetector(onTap: () => editEvent(e), child: card));
   }
 
   Future<void> moveToHour(Item e, DateTime targetDay, int hour) async {
@@ -279,51 +363,55 @@ class _HomeState extends State<Home> {
 
   Widget dailyTimeline() {
     final selectedEvents = on(day);
-    return Card(child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), child: Column(
+    const firstHour = 6;
+    const lastHour = 24;
+    const hourHeight = 66.0;
+    const timelineHeight = (lastHour - firstHour) * hourHeight;
+    return Card(child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 12), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.today_rounded, color: navy),
+          Icon(Icons.today_rounded, color: foregroundTone),
           const SizedBox(width: 9),
-          Expanded(child: Text(fmt(day, "EEEE, d 'de' MMMM"), style: const TextStyle(color: navy, fontSize: 16, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(fmt(day, "EEEE, d 'de' MMMM"), style: TextStyle(color: foregroundTone, fontSize: 16, fontWeight: FontWeight.w800))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(20)),
             child: Text('${selectedEvents.length} ${selectedEvents.length == 1 ? 'evento' : 'eventos'}',
               style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 12))),
         ]),
         const SizedBox(height: 8),
-        const Text('SEGURE UM CARTÃO E ARRASTE PARA OUTRO HORÁRIO', style: TextStyle(color: mist, fontSize: 9, letterSpacing: .5, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        for (var hour = 6; hour <= 23; hour++)
-          DragTarget<Item>(
-            onAcceptWithDetails: (details) => moveToHour(details.data, day, hour),
-            builder: (context, candidates, rejected) {
-              final hourEvents = selectedEvents.where((e) {
-                final start = startOn(e.data, day)!;
-                return start.hour == hour;
-              }).toList();
-              final hovering = candidates.isNotEmpty;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 5),
-                decoration: BoxDecoration(color: hovering ? cream.withAlpha(180) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: 46, child: Padding(padding: const EdgeInsets.only(top: 10),
-                    child: Text('${hour.toString().padLeft(2, '0')}:00', style: const TextStyle(color: mist, fontSize: 11, fontWeight: FontWeight.w700)))),
-                  Container(width: 1, height: hourEvents.isEmpty ? 28 : null, color: mist.withAlpha(70)),
-                  const SizedBox(width: 8),
-                  Expanded(child: hourEvents.isEmpty
-                    ? Container(height: 28, alignment: Alignment.centerLeft,
-                        child: hovering ? const Text('Solte para agendar aqui', style: TextStyle(color: navy, fontSize: 11)) :
-                          Container(height: 1, color: mist.withAlpha(30)))
-                    : Column(children: [for (final e in hourEvents) eventCard(e)])),
-                ]),
-              );
-            },
-          ),
-        if (selectedEvents.isEmpty) const Padding(padding: EdgeInsets.all(8),
-          child: Text('Dia livre — toque no + para criar seu primeiro evento.', textAlign: TextAlign.center,
-            style: TextStyle(color: mist))),
+        Text('SEGURE O CARTÃO E ARRASTE PARA AJUSTAR', style: TextStyle(color: mutedTone, fontSize: 9, letterSpacing: .5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        SizedBox(height: timelineHeight, child: Stack(children: [
+          for (var hour = firstHour; hour < lastHour; hour++)
+            Positioned(top: (hour - firstHour) * hourHeight, left: 0, right: 0, height: hourHeight,
+              child: DragTarget<Item>(
+                onAcceptWithDetails: (details) => moveToHour(details.data, day, hour),
+                builder: (context, candidates, rejected) => Container(
+                  decoration: BoxDecoration(color: candidates.isNotEmpty ? cream.withAlpha(isDark ? 45 : 140) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10)),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 48, child: Padding(padding: const EdgeInsets.only(top: 3),
+                      child: Text('${hour.toString().padLeft(2, '0')}:00', style: TextStyle(color: mutedTone, fontSize: 11, fontWeight: FontWeight.w700)))),
+                    Expanded(child: Container(margin: const EdgeInsets.only(top: 9), height: 1,
+                      color: mutedTone.withAlpha(candidates.isNotEmpty ? 100 : 30))),
+                    if (candidates.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 6, top: 2),
+                      child: Text('Solte', style: TextStyle(color: foregroundTone, fontSize: 10, fontWeight: FontWeight.bold))),
+                  ]),
+                ),
+              )),
+          for (final e in selectedEvents)
+            Builder(builder: (context) {
+              final start = startOn(e.data, day)!;
+              final eventEnd = start.add(DateTime.parse(e.data['e']).difference(DateTime.parse(e.data['s'])));
+              final startMinutes = (start.hour - firstHour) * 60 + start.minute;
+              final endMinutes = (eventEnd.hour - firstHour) * 60 + eventEnd.minute;
+              final top = (startMinutes / 60 * hourHeight).clamp(0.0, timelineHeight - 36).toDouble();
+              final height = ((endMinutes - startMinutes) / 60 * hourHeight).clamp(42.0, timelineHeight - top).toDouble();
+              return Positioned(left: 53, right: 4, top: top, height: height, child: eventCard(e, height: height));
+            }),
+        ])),
+        if (selectedEvents.isEmpty) Padding(padding: const EdgeInsets.all(8),
+          child: Text('Dia livre — toque no + para criar seu primeiro evento.', textAlign: TextAlign.center, style: TextStyle(color: mutedTone))),
       ])));
   }
 
@@ -459,7 +547,7 @@ class _HomeState extends State<Home> {
       if (tab == 0) ...[
         Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Row(children: [
           const Expanded(child: Text('Seu calendário', style: TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.w800))),
-          Text('Toque ou arraste', style: TextStyle(color: mist, fontSize: 11)),
+          Text('Toque ou arraste', style: TextStyle(color: mutedTone, fontSize: 11)),
         ])),
         calendar(),
         const SizedBox(height: 8),

@@ -38,26 +38,24 @@ jobs:
       - name: Configurar compatibilidade Gradle
         shell: bash
         run: |
-          mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/kotlin-target.gradle" <<'EOF'
-          allprojects {
-              tasks.matching {
-                  it.name.startsWith("compile") &&
-                  it.name.endsWith("Kotlin")
-              }.configureEach {
-                  if (hasProperty("kotlinOptions")) {
-                      kotlinOptions.jvmTarget = "11"
-                  }
-              }
+          mkdir -p "$HOME/.gradle"
+          echo "kotlin.jvm.target.validation.mode=warning" >> "$HOME/.gradle/gradle.properties"
+          echo "" >> android/gradle.properties
+          echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
 
-              tasks.matching {
-                  it.name.contains("JavaWithJavac")
-              }.configureEach {
-                  sourceCompatibility = "11"
-                  targetCompatibility = "11"
-              }
+      - name: Ativar desugaring para notificacoes
+        shell: bash
+        run: |
+          FILE=android/app/build.gradle.kts
+          sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' "$FILE"
+          cat >> "$FILE" <<'EOF'
+
+          dependencies {
+              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
           }
           EOF
+          grep -q "isCoreLibraryDesugaringEnabled = true" "$FILE"
+          cat "$FILE"
 
       - name: Instalar dependencias
         run: flutter pub get

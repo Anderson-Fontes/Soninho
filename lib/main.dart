@@ -29,7 +29,7 @@ Future<void> main() async {
       scaffoldBackgroundColor: canvas,
       colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, surface: Colors.white),
       appBarTheme: const AppBarTheme(backgroundColor: canvas, foregroundColor: navy, elevation: 0),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: Colors.white, elevation: 2, shadowColor: navy.withAlpha(18),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -394,7 +394,7 @@ class _HomeState extends State<Home> {
           final v = await pick(ctx, end);
           if (v != null) set(() => end = v.isBefore(s) ? s : v);
         }),
-        DropdownButtonFormField<String>(value: f, decoration: const InputDecoration(labelText: 'Repetir'),
+        DropdownButtonFormField<String>(initialValue: f, decoration: const InputDecoration(labelText: 'Repetir'),
           items: const [('', 'Não repetir'), ('d', 'Todo dia'), ('w', 'Toda semana'), ('m', 'Todo mês'), ('y', 'Todo ano')]
               .map((o) => DropdownMenuItem(value: o.$1, child: Text(o.$2))).toList(),
           onChanged: (v) => set(() { f = v!; if (f == 'w' && week.isEmpty) week.add(s.weekday); })),
@@ -412,7 +412,7 @@ class _HomeState extends State<Home> {
                 avatar: CircleAvatar(backgroundColor: Color(c.data['v'])), onSelected: (_) => set(() => cat = c.id))),
           ActionChip(label: const Text('+ Novo'), onPressed: () async { await editCat(); set(() {}); }),
         ]),
-        DropdownButtonFormField<int>(value: r, decoration: const InputDecoration(labelText: 'Avisar'),
+        DropdownButtonFormField<int>(initialValue: r, decoration: const InputDecoration(labelText: 'Avisar'),
           items: const [(-1, 'Sem aviso'), (0, 'Na hora'), (10, '10 minutos antes'), (60, '1 hora antes'), (1440, '1 dia antes')]
               .map((o) => DropdownMenuItem(value: o.$1, child: Text(o.$2))).toList(),
           onChanged: (v) => r = v!),

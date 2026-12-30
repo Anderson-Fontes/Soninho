@@ -29,10 +29,13 @@ jobs:
       - name: Criar estrutura Android
         run: flutter create --platforms=android .
 
-      - name: Ajustar compatibilidade Java e Kotlin
+      
+      - name: Verificar estrutura Android
         run: |
-          sed -i "s/jvmTarget = '1.8'/jvmTarget = '11'/g" android/app/build.gradle
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_11/g' android/app/build.gradle
+          ls -la android
+          ls -la android/app
+          find android -name "build.gradle*"
+
 
       - name: Instalar dependencias
         run: flutter pub get

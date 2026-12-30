@@ -5,8 +5,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'data.dart';
 
-const navy = Color(0xFF1F2C5C), cream = Color(0xFFF8E9D2), mist = Color(0xFF6F7FA3);
-const palette = [0xFFD98C9F, 0xFF6F7FA3, 0xFF9B8EC4, 0xFF7FB09A, 0xFFE0A96D, 0xFF5FA8B5, 0xFF1F2C5C, 0xFFC97B63];
+const navy = Color(0xFF202D5B);
+const cream = Color(0xFFF4E5C8);
+const charcoal = Color(0xFF414044);
+const mist = Color(0xFF7B88A7);
+const canvas = Color(0xFFF5F5F7);
+const palette = [0xFF202D5B, 0xFFF4E5C8, 0xFF414044, 0xFF7B88A7];
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 String fmt(DateTime d, String p) => DateFormat(p, 'pt_BR').format(d);
 
@@ -20,7 +24,26 @@ Future<void> main() async {
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, surface: const Color(0xFFF6F5FA))),
+    theme: ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: canvas,
+      colorScheme: ColorScheme.fromSeed(seedColor: navy, primary: navy, surface: Colors.white),
+      appBarTheme: const AppBarTheme(backgroundColor: canvas, foregroundColor: navy, elevation: 0),
+      cardTheme: CardTheme(
+        color: Colors.white, elevation: 2, shadowColor: navy.withAlpha(18),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white, indicatorColor: cream.withAlpha(180),
+        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontWeight: FontWeight.w600)),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: navy, foregroundColor: cream),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true, fillColor: canvas,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      ),
+    ),
     home: const Home(),
   ));
 }
@@ -63,22 +86,37 @@ class _HomeState extends State<Home> {
 
   Widget mascot() {
     final h = DateTime.now().hour;
-    final (img, text) = h >= 5 && h < 11 ? ('yawn', 'Bom dia... só mais cinco minutinhos?')
-        : h >= 11 && h < 14 ? ('eat', 'Hora do almoço! Já comeu?')
-        : h >= 14 && h < 22 ? ('sleep', 'Tudo tranquilo. Estou aqui com você.')
-        : ('lying', 'Zzz... boa noite, descanse bem.');
-    return Card(
-      color: Colors.white,
-      child: ListTile(
-        leading: GestureDetector(
-          onTap: () => react('happy', 'Amo você! 💙'),
-          child: AnimatedSwitcher(duration: const Duration(milliseconds: 400),
-              child: Image.asset('assets/${mood ?? img}.png', key: ValueKey(mood ?? img), width: 76, height: 76)),
-        ),
-        title: Text(speech ?? text, style: const TextStyle(color: navy, fontSize: 14)),
-        trailing: IconButton(tooltip: 'Dar um lanche', icon: const Icon(Icons.lunch_dining, color: mist),
-            onPressed: () => react('eat', 'Nhac! Que delícia, obrigado!')),
+    final (img, text) = h >= 5 && h < 11
+        ? ('yawn', 'Bom dia! Vamos começar com calma?')
+        : h >= 11 && h < 14
+            ? ('eat', 'Pausa para recarregar as energias!')
+            : h >= 14 && h < 22
+                ? ('sleep', 'Um passo de cada vez. Você consegue!')
+                : ('lying', 'Está na hora de desacelerar. Zzz...');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [navy, Color(0xFF354578)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: navy.withAlpha(35), blurRadius: 18, offset: const Offset(0, 7))],
       ),
+      child: Row(children: [
+        GestureDetector(
+          onTap: () => react('happy', 'Amo você! 💙'),
+          child: AnimatedSwitcher(duration: const Duration(milliseconds: 450), transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+            child: Image.asset('assets/${mood ?? img}.png', key: ValueKey(mood ?? img), width: 82, height: 82)),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('SONINHO • SEU COMPANHEIRO', style: TextStyle(color: cream, fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 5),
+          Text(speech ?? text, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+        ])),
+        IconButton(tooltip: 'Dar um lanche', icon: const Icon(Icons.restaurant, color: cream),
+          onPressed: () => react('eat', 'Nhac! Que delícia, obrigado!')),
+      ]),
     );
   }
 
@@ -131,56 +169,162 @@ class _HomeState extends State<Home> {
     final start = DateTime(day.year, day.month, 1 - first.weekday % 7);
     Widget cell(int i) {
       final d = DateTime(start.year, start.month, start.day + i);
-      return Expanded(
-        child: DragTarget<Item>(
-          onAcceptWithDetails: (x) => move(x.data, d),
-          builder: (_, over, __) => InkWell(
-            onTap: () => setState(() => day = d),
-            child: Container(
-              height: 42,
-              margin: const EdgeInsets.all(1),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-                  color: over.isNotEmpty ? cream : d == day ? navy : null),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('${d.day}', style: TextStyle(color: d == day && over.isEmpty ? Colors.white
-                    : holiday(d) != null ? const Color(0xFFC0566B) : d.month == day.month ? navy : Colors.black26)),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (final e in on(d).take(3)) Icon(Icons.circle, size: 6, color: colorOf(e)),
-                ]),
-              ]),
+      final selected = dayOf(d) == dayOf(day);
+      final items = on(d);
+      return Expanded(child: DragTarget<Item>(
+        onAcceptWithDetails: (details) => move(details.data, dayOf(d)),
+        builder: (_, over, __) => InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => day = dayOf(d)),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 48, margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: over.isNotEmpty ? cream : selected ? navy : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: selected ? Border.all(color: mist.withAlpha(90), width: 1.2) : null,
             ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${d.day}', style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                color: selected && over.isEmpty ? Colors.white : d.month == day.month ? charcoal : mist.withAlpha(130))),
+              const SizedBox(height: 3),
+              Wrap(spacing: 2, alignment: WrapAlignment.center, children: [
+                for (final e in items.take(4)) Container(width: 4, height: 4,
+                  decoration: BoxDecoration(color: selected && over.isEmpty ? cream : colorOf(e), shape: BoxShape.circle)),
+              ]),
+            ]),
           ),
         ),
-      );
+      ));
     }
-
-    Widget arrow(int k, IconData i) => IconButton(icon: Icon(i), onPressed: () => setState(() => day = DateTime(day.year, day.month + k)));
-    return Column(children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        arrow(-1, Icons.chevron_left),
-        Text(fmt(day, 'MMMM yyyy'), style: const TextStyle(fontSize: 18, color: navy)),
-        arrow(1, Icons.chevron_right),
-      ]),
-      Row(children: [for (final w in ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']) Expanded(child: Center(child: Text(w)))]),
-      for (var w = 0; w < 6; w++) Row(children: [for (var i = 0; i < 7; i++) cell(w * 7 + i)]),
-      if (holiday(day) != null) Text('🎉 ${holiday(day)}'),
-    ]);
+    Widget arrow(int k, IconData i) => IconButton(
+      style: IconButton.styleFrom(backgroundColor: canvas, foregroundColor: navy),
+      icon: Icon(i), onPressed: () => setState(() => day = DateTime(day.year, day.month + k, 1)));
+    return Card(
+      child: Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 14), child: Column(children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          arrow(-1, Icons.chevron_left_rounded),
+          Column(children: [
+            Text(fmt(day, 'MMMM'), style: const TextStyle(fontSize: 19, color: navy, fontWeight: FontWeight.w800)),
+            Text('${day.year}', style: const TextStyle(color: mist, fontSize: 12, fontWeight: FontWeight.w600)),
+          ]),
+          arrow(1, Icons.chevron_right_rounded),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [for (final w in ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'])
+          Expanded(child: Center(child: Text(w, style: const TextStyle(color: mist, fontSize: 11, fontWeight: FontWeight.bold))))]),
+        const SizedBox(height: 5),
+        for (var w = 0; w < 6; w++) Row(children: [for (var i = 0; i < 7; i++) cell(w * 7 + i)]),
+        if (holiday(day) != null) Padding(padding: const EdgeInsets.only(top: 8),
+          child: Text('✦ ${holiday(day)}', style: const TextStyle(color: charcoal, fontWeight: FontWeight.w600))),
+      ])),
+    );
   }
 
   Widget eventCard(Item e) {
     final from = startOn(e.data, day)!;
     final to = from.add(DateTime.parse(e.data['e']).difference(DateTime.parse(e.data['s'])));
-    final card = Card(
-      color: Color.alphaBlend(colorOf(e).withAlpha(60), Colors.white),
+    final accent = colorOf(e);
+    final card = Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
+        border: Border(left: BorderSide(color: accent, width: 5)),
+        boxShadow: [BoxShadow(color: navy.withAlpha(10), blurRadius: 10, offset: const Offset(0, 3))]),
       child: ListTile(
-        leading: Icon(Icons.drag_indicator, color: colorOf(e)),
-        title: Text('${e.data['t']}${repeats(e) ? ' 🔁' : ''}'),
-        subtitle: Text('${fmt(from, 'dd/MM HH:mm')} até ${fmt(to, 'dd/MM HH:mm')}\n${e.data['d']}'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withAlpha(35), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.drag_indicator_rounded, color: accent)),
+        title: Text('${e.data['t']}${repeats(e) ? '  ↻' : ''}', style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
+        subtitle: Text('${fmt(from, 'HH:mm')} – ${fmt(to, 'HH:mm')}  •  ${e.data['d']}',
+          maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: charcoal, fontSize: 12)),
         onTap: () => editEvent(e),
       ),
     );
-    return LongPressDraggable<Item>(data: e, childWhenDragging: Opacity(opacity: .3, child: card),
-        feedback: SizedBox(width: 280, child: card), child: card);
+    return LongPressDraggable<Item>(data: e, hapticFeedbackOnStart: true,
+      childWhenDragging: Opacity(opacity: .25, child: card),
+      feedback: Material(color: Colors.transparent, child: SizedBox(width: 300, child: card)), child: card);
+  }
+
+  Future<void> moveToHour(Item e, DateTime targetDay, int hour) async {
+    final occurrence = startOn(e.data, day);
+    if (occurrence == null) return;
+    final all = repeats(e) ? await askAll('Mover qual ocorrência?') : true;
+    if (all == null) return;
+    final originalStart = DateTime.parse(e.data['s']);
+    final duration = DateTime.parse(e.data['e']).difference(originalStart);
+    final dayDelta = dayOf(targetDay).difference(dayOf(occurrence)).inDays;
+    final shiftedStart = originalStart.add(Duration(days: dayDelta));
+    final newStart = DateTime(shiftedStart.year, shiftedStart.month, shiftedStart.day, hour, originalStart.minute);
+    if (all) {
+      
+      e.data['s'] = newStart.toIso8601String();
+      e.data['e'] = newStart.add(duration).toIso8601String();
+      if (repeats(e) && (e.data['f'] ?? '') == 'w') {
+        e.data['w'] = [for (final w in (e.data['w'] ?? []) as List) ((w - 1 + dayDelta) % 7 + 7) % 7 + 1];
+      }
+      e.data['x'] = [];
+      await save('event', e.id, e.data);
+      await remind(e.id, e.data);
+    } else {
+      final copy = {...e.data, 's': newStart.toIso8601String(), 'e': newStart.add(duration).toIso8601String(),
+        'f': '', 'w': [], 'x': []};
+      e.data['x'] = [...(e.data['x'] ?? []), dayOf(occurrence).toIso8601String()];
+      await save('event', e.id, e.data);
+      await remind(e.id, e.data);
+      await remind(await save('event', null, copy), copy);
+    }
+    day = dayOf(targetDay);
+    await reload();
+    react('happy', 'Horário atualizado! 💙');
+  }
+
+  Widget dailyTimeline() {
+    final selectedEvents = on(day);
+    return Card(child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.today_rounded, color: navy),
+          const SizedBox(width: 9),
+          Expanded(child: Text(fmt(day, "EEEE, d 'de' MMMM"), style: const TextStyle(color: navy, fontSize: 16, fontWeight: FontWeight.w800))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(20)),
+            child: Text('${selectedEvents.length} ${selectedEvents.length == 1 ? 'evento' : 'eventos'}',
+              style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 12))),
+        ]),
+        const SizedBox(height: 8),
+        const Text('SEGURE UM CARTÃO E ARRASTE PARA OUTRO HORÁRIO', style: TextStyle(color: mist, fontSize: 9, letterSpacing: .5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        for (var hour = 6; hour <= 23; hour++)
+          DragTarget<Item>(
+            onAcceptWithDetails: (details) => moveToHour(details.data, day, hour),
+            builder: (context, candidates, rejected) {
+              final hourEvents = selectedEvents.where((e) {
+                final start = startOn(e.data, day)!;
+                return start.hour == hour;
+              }).toList();
+              final hovering = candidates.isNotEmpty;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 5),
+                decoration: BoxDecoration(color: hovering ? cream.withAlpha(180) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 46, child: Padding(padding: const EdgeInsets.only(top: 10),
+                    child: Text('${hour.toString().padLeft(2, '0')}:00', style: const TextStyle(color: mist, fontSize: 11, fontWeight: FontWeight.w700)))),
+                  Container(width: 1, height: hourEvents.isEmpty ? 28 : null, color: mist.withAlpha(70)),
+                  const SizedBox(width: 8),
+                  Expanded(child: hourEvents.isEmpty
+                    ? Container(height: 28, alignment: Alignment.centerLeft,
+                        child: hovering ? const Text('Solte para agendar aqui', style: TextStyle(color: navy, fontSize: 11)) :
+                          Container(height: 1, color: mist.withAlpha(30)))
+                    : Column(children: [for (final e in hourEvents) eventCard(e)])),
+                ]),
+              );
+            },
+          ),
+        if (selectedEvents.isEmpty) const Padding(padding: EdgeInsets.all(8),
+          child: Text('Dia livre — toque no + para criar seu primeiro evento.', textAlign: TextAlign.center,
+            style: TextStyle(color: mist))),
+      ])));
   }
 
   Future<void> editCat([Item? c]) async {
@@ -310,25 +454,36 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 90), children: [
+    body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 100), children: [
       mascot(),
       if (tab == 0) ...[
+        Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Row(children: [
+          const Expanded(child: Text('Seu calendário', style: TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.w800))),
+          Text('Toque ou arraste', style: TextStyle(color: mist, fontSize: 11)),
+        ])),
         calendar(),
-        for (final e in on(day)) eventCard(e),
-        if (on(day).isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Dia livre. Toque em + para criar um cartão.', textAlign: TextAlign.center)),
+        const SizedBox(height: 8),
+        dailyTimeline(),
       ] else ...[
+        Padding(padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: const Text('Suas anotações', style: TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.w800))),
         for (final n in notes.reversed) Card(color: cream, child: ListTile(
-          title: Text(n.data['t'].isEmpty ? 'Sem título' : n.data['t']),
-          subtitle: Text(n.data['b'], maxLines: 3, overflow: TextOverflow.ellipsis),
+          leading: const Icon(Icons.sticky_note_2_rounded, color: navy),
+          title: Text(n.data['t'].isEmpty ? 'Sem título' : n.data['t'], style: const TextStyle(fontWeight: FontWeight.bold, color: navy)),
+          subtitle: Text(n.data['b'], maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: charcoal)),
           onTap: () => editNote(n))),
-        if (notes.isEmpty) const Center(child: Text('Nenhuma anotação ainda.')),
+        if (notes.isEmpty) const Center(child: Text('Nenhuma anotação ainda.', style: TextStyle(color: mist))),
       ],
     ])),
-    floatingActionButton: FloatingActionButton(backgroundColor: navy, foregroundColor: cream,
-        onPressed: () => tab == 0 ? editEvent() : editNote(), child: const Icon(Icons.add)),
-    bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (i) => setState(() => tab = i), destinations: const [
-      NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Agenda'),
-      NavigationDestination(icon: Icon(Icons.edit_note), label: 'Anotações'),
-    ]),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => tab == 0 ? editEvent() : editNote(),
+      icon: const Icon(Icons.add_rounded), label: Text(tab == 0 ? 'Novo evento' : 'Nova anotação'),
+    ),
+    bottomNavigationBar: NavigationBar(selectedIndex: tab,
+      onDestinationSelected: (i) => setState(() => tab = i),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.calendar_month_rounded), selectedIcon: Icon(Icons.calendar_month), label: 'Agenda'),
+        NavigationDestination(icon: Icon(Icons.edit_note_rounded), selectedIcon: Icon(Icons.edit_note), label: 'Anotações'),
+      ]),
   );
 }

@@ -1,77 +1,22 @@
-name: Gerar APK Soninho
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Baixar codigo do repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Instalar Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Criar estrutura Android
-        run: flutter create --platforms=android .
-
-      - name: Remover teste de exemplo gerado
-        run: rm -rf test
-
-      - name: Configurar compatibilidade Gradle
-        shell: bash
-        run: |
-          mkdir -p "$HOME/.gradle"
-          echo "kotlin.jvm.target.validation.mode=warning" >> "$HOME/.gradle/gradle.properties"
-          echo "" >> android/gradle.properties
-          echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
-
-      - name: Ativar desugaring para notificacoes
-        shell: bash
-        run: |
-          if [ -f android/app/build.gradle.kts ]; then
-            FILE=android/app/build.gradle.kts
-            sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' "$FILE"
-            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> "$FILE"
-            grep -q "isCoreLibraryDesugaringEnabled = true" "$FILE"
-          else
-            FILE=android/app/build.gradle
-            sed -i 's/compileOptions {/compileOptions {\n        coreLibraryDesugaringEnabled true/' "$FILE"
-            printf "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n" >> "$FILE"
-            grep -q "coreLibraryDesugaringEnabled true" "$FILE"
-          fi
-          cat "$FILE"
-
-      - name: Instalar dependencias
-        run: flutter pub get
-
-      - name: Verificar projeto
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-      - name: Compilar APK
-        run: flutter build apk --release
-
-      - name: Disponibilizar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Soninho-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 7
+name: soninho
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ^3.6.0
+dependencies:
+  flutter: {sdk: flutter}
+  flutter_localizations: {sdk: flutter}
+  intl: any
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.0
+  flutter_timezone: ^4.1.1
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.3
+flutter:
+  uses-material-design: true
+  assets: [assets/]
+flutter_launcher_icons:
+  android: true
+  image_path: assets/icon.png

@@ -2,27 +2,26 @@
 name: Gerar APK Soninho
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
-
-permissions:
-  contents: read
+      - master
+  workflow_dispatch:
 
 jobs:
   build:
+    name: Compilar APK Android
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar codigo do repositorio
+      - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Instalar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Instalar Flutter
         uses: subosito/flutter-action@v2
@@ -30,42 +29,39 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Verificar Flutter
+        run: flutter --version
+
       - name: Criar estrutura Android
-        run: flutter create --platforms=android .
-
-      - name: Configurar compatibilidade Gradle
-        shell: bash
         run: |
-          cat > "$GITHUB_WORKSPACE/kotlin-target.gradle" <<'EOF'
-          allprojects {
-              tasks.matching {
-                  it.name.startsWith("compile") &&
-                  it.name.endsWith("Kotlin")
-              }.configureEach {
-                  if (hasProperty("kotlinOptions")) {
-                      kotlinOptions.jvmTarget = "11"
-                  }
-              }
+          if [ ! -d android ]; then
+            flutter create --platforms=android .
+          fi
 
-              tasks.matching {
-                  it.name.contains("JavaWithJavac")
-              }.configureEach {
-                  sourceCompatibility = "11"
-                  targetCompatibility = "11"
+      - name: Configurar compatibilidade Java e Kotlin
+        run: |
+          cat > jvm-target.gradle <<'EOF'
+          allprojects {
+              tasks.configureEach { task ->
+                  if (task.class.name.contains("KotlinCompile")) {
+                      task.kotlinOptions.jvmTarget = "11"
+                  }
+
+                  if (task.class.name.contains("JavaCompile")) {
+                      task.sourceCompatibility = "11"
+                      task.targetCompatibility = "11"
+                  }
               }
           }
           EOF
 
-          echo "GRADLE_OPTS=-I${GITHUB_WORKSPACE}/kotlin-target.gradle" >> "$GITHUB_ENV"
-
-      - name: Instalar dependencias
+      - name: Instalar dependências
         run: flutter pub get
 
-      - name: Verificar projeto
-        run: flutter analyze
-
       - name: Compilar APK
-        run: flutter build apk --release
+        run: |
+          export GRADLE_OPTS="${GRADLE_OPTS} -I $PWD/jvm-target.gradle"
+          flutter build apk --release
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4

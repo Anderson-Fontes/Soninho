@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -83,6 +84,8 @@ class _HomeState extends State<Home> {
   List<Item> events = [], notes = [], cats = [];
   String? mood, speech;
   var taps = 0;
+  int walkFrame = 1;
+  Timer? walkTimer;
 
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
   Color get surfaceTone => isDark ? const Color(0xFF252D40) : Colors.white;
@@ -93,12 +96,25 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+
+    // Alterna os 8 PNGs para animar o Soninho caminhando.
+    walkTimer = Timer.periodic(const Duration(milliseconds: 140), (_) {
+      if (!mounted || mood != null) return;
+      setState(() => walkFrame = walkFrame % 8 + 1);
+    });
+
     reload().then((_) async {
       for (final e in events.where(repeats)) {
         await remind(e.id, e.data);
       }
     });
     notif.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+  }
+
+  @override
+  void dispose() {
+    walkTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> reload() async {
@@ -134,9 +150,25 @@ class _HomeState extends State<Home> {
       child: Row(children: [
         GestureDetector(
           onTap: () => react('happy', 'Amo você! 💙'),
-          child: AnimatedSwitcher(duration: const Duration(milliseconds: 450), transitionBuilder: (child, animation) =>
-            ScaleTransition(scale: animation, child: child),
-            child: Image.asset('assets/${mood ?? img}.png', key: ValueKey(mood ?? img), width: 82, height: 82)),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 110),
+            transitionBuilder: (child, animation) =>
+                FadeTransition(opacity: animation, child: child),
+            child: Image.asset(
+              mood == null
+                  ? 'assets/walk_${walkFrame.toString().padLeft(2, '0')}.png'
+                  : 'assets/$mood.png',
+              key: ValueKey(mood ?? 'walk_$walkFrame'),
+              width: 82,
+              height: 82,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.pets_rounded,
+                color: cream,
+                size: 58,
+              ),
+            ),
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -71,7 +71,7 @@ class _HomeState extends State<Home> {
       color: Colors.white,
       child: ListTile(
         leading: GestureDetector(
-          onTap: () => react('happy', 'Abraço! Gosto muito de você 💙'),
+          onTap: () => react('happy', 'Amo você! 💙'),
           child: AnimatedSwitcher(duration: const Duration(milliseconds: 400),
               child: Image.asset('assets/${mood ?? img}.png', key: ValueKey(mood ?? img), width: 76, height: 76)),
         ),

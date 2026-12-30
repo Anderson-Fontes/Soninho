@@ -60,6 +60,9 @@ jobs:
       - name: Instalar dependencias
         run: flutter pub get
 
+      - name: Aplicar icone do app
+        run: dart run flutter_launcher_icons
+
       - name: Verificar projeto
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
